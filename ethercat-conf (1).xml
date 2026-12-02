@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  LinuxCNC + lcec (linuxcnc-ethercat)
+  Slave: Shenzhen Xinlichuan LC-EH_4A, 4 osie CiA402, tryb CSP (6060 = 8)
+  VID = 0x00000A79
+  PID = 0x00006100 -> CL57E-4A (closed loop)
+  PID = 0x00006000 -> OL57E-4A (open loop)   <- zmien ponizej jesli masz wersje open loop
+
+  Piny HAL beda mialy postac: lcec.<master>.<slave>.<halPin>  (np. lcec.0.0.a0-controlword)
+  Slave 0: 4 silniki. Osie: a0 = 0x6xxx, a1 = 0x68xx, a2 = 0x70xx, a3 = 0x78xx
+  Slave 1: 1 silnik (a0 = 0x6xxx), piny lcec.0.1.a0-...
+  Razem 5 silnikow. Kolejnosc idx odpowiada kolejnosci fizycznej w pierscieniu EtherCAT.
+-->
+<masters>
+  <master idx="0" appTimePeriod="1000000" refClockSyncCycles="1">
+
+    <slave idx="0" type="generic" vid="00000a79" pid="00006100" configPdos="true">
+
+      <!-- Distributed Clocks: Sync0 = okres watku serwo (1 ms) -->
+      <dcConf assignActivate="300" sync0Cycle="*1" sync0Shift="0"/>
+
+      <!-- Tryb pracy CSP (cyclic synchronous position) dla 4 osi.
+           6060 nie jest w PDO, wiec ustawiamy przez SDO przy starcie. -->
+      <sdoConfig idx="6060" subIdx="00"><sdoDataRaw data="08"/></sdoConfig>
+      <sdoConfig idx="6860" subIdx="00"><sdoDataRaw data="08"/></sdoConfig>
+      <sdoConfig idx="7060" subIdx="00"><sdoDataRaw data="08"/></sdoConfig>
+      <sdoConfig idx="7860" subIdx="00"><sdoDataRaw data="08"/></sdoConfig>
+
+      <!-- ===================== WYJSCIA (master -> slave), SM2 ===================== -->
+      <syncManager idx="2" dir="out">
+
+        <!-- Os 1 -->
+        <pdo idx="1600">
+          <pdoEntry idx="6040" subIdx="00" bitLen="16" halPin="a0-controlword"  halType="u32"/>
+          <pdoEntry idx="607a" subIdx="00" bitLen="32" halPin="a0-target-pos"   halType="s32"/>
+          <pdoEntry idx="60ff" subIdx="00" bitLen="32" halPin="a0-target-vel"   halType="s32"/>
+          <pdoEntry idx="60b8" subIdx="00" bitLen="16" halPin="a0-tp-function"  halType="u32"/>
+        </pdo>
+
+        <!-- Os 2 -->
+        <pdo idx="1610">
+          <pdoEntry idx="6840" subIdx="00" bitLen="16" halPin="a1-controlword"  halType="u32"/>
+          <pdoEntry idx="687a" subIdx="00" bitLen="32" halPin="a1-target-pos"   halType="s32"/>
+          <pdoEntry idx="68ff" subIdx="00" bitLen="32" halPin="a1-target-vel"   halType="s32"/>
+          <pdoEntry idx="68b8" subIdx="00" bitLen="16" halPin="a1-tp-function"  halType="u32"/>
+        </pdo>
+
+        <!-- Os 3 -->
+        <pdo idx="1620">
+          <pdoEntry idx="7040" subIdx="00" bitLen="16" halPin="a2-controlword"  halType="u32"/>
+          <pdoEntry idx="707a" subIdx="00" bitLen="32" halPin="a2-target-pos"   halType="s32"/>
+          <pdoEntry idx="70ff" subIdx="00" bitLen="32" halPin="a2-target-vel"   halType="s32"/>
+          <pdoEntry idx="70b8" subIdx="00" bitLen="16" halPin="a2-tp-function"  halType="u32"/>
+        </pdo>
+
+        <!-- Os 4 -->
+        <pdo idx="1630">
+          <pdoEntry idx="7840" subIdx="00" bitLen="16" halPin="a3-controlword"  halType="u32"/>
+          <pdoEntry idx="787a" subIdx="00" bitLen="32" halPin="a3-target-pos"   halType="s32"/>
+          <pdoEntry idx="78ff" subIdx="00" bitLen="32" halPin="a3-target-vel"   halType="s32"/>
+          <pdoEntry idx="78b8" subIdx="00" bitLen="16" halPin="a3-tp-function"  halType="u32"/>
+        </pdo>
+
+      </syncManager>
+
+      <!-- ===================== WEJSCIA (slave -> master), SM3 ===================== -->
+      <syncManager idx="3" dir="in">
+
+        <!-- Os 1 -->
+        <pdo idx="1a00">
+          <pdoEntry idx="603f" subIdx="00" bitLen="16" halPin="a0-errorcode"   halType="u32"/>
+          <pdoEntry idx="6041" subIdx="00" bitLen="16" halPin="a0-statusword"  halType="u32"/>
+          <pdoEntry idx="6064" subIdx="00" bitLen="32" halPin="a0-pos-actual"  halType="s32"/>
+          <pdoEntry idx="60fd" subIdx="00" bitLen="32" halPin="a0-digital-in"  halType="u32"/>
+          <pdoEntry idx="606c" subIdx="00" bitLen="32" halPin="a0-vel-actual"  halType="s32"/>
+          <pdoEntry idx="60f4" subIdx="00" bitLen="32" halPin="a0-follow-err"  halType="s32"/>
+          <pdoEntry idx="60b9" subIdx="00" bitLen="16" halPin="a0-tp-status"   halType="u32"/>
+          <pdoEntry idx="60ba" subIdx="00" bitLen="32" halPin="a0-tp-pos1"     halType="s32"/>
+          <pdoEntry idx="60bc" subIdx="00" bitLen="32" halPin="a0-tp-pos2"     halType="s32"/>
+          <pdoEntry idx="6061" subIdx="00" bitLen="8"  halPin="a0-mode-disp"   halType="u32"/>
+        </pdo>
+
+        <!-- Os 2 -->
+        <pdo idx="1a10">
+          <pdoEntry idx="683f" subIdx="00" bitLen="16" halPin="a1-errorcode"   halType="u32"/>
+          <pdoEntry idx="6841" subIdx="00" bitLen="16" halPin="a1-statusword"  halType="u32"/>
+          <pdoEntry idx="6864" subIdx="00" bitLen="32" halPin="a1-pos-actual"  halType="s32"/>
+          <pdoEntry idx="68fd" subIdx="00" bitLen="32" halPin="a1-digital-in"  halType="u32"/>
+          <pdoEntry idx="686c" subIdx="00" bitLen="32" halPin="a1-vel-actual"  halType="s32"/>
+          <pdoEntry idx="68f4" subIdx="00" bitLen="32" halPin="a1-follow-err"  halType="s32"/>
+          <pdoEntry idx="68b9" subIdx="00" bitLen="16" halPin="a1-tp-status"   halType="u32"/>
+          <pdoEntry idx="68ba" subIdx="00" bitLen="32" halPin="a1-tp-pos1"     halType="s32"/>
+          <pdoEntry idx="68bc" subIdx="00" bitLen="32" halPin="a1-tp-pos2"     halType="s32"/>
+          <pdoEntry idx="6861" subIdx="00" bitLen="8"  halPin="a1-mode-disp"   halType="u32"/>
+        </pdo>
+
+        <!-- Os 3 -->
+        <pdo idx="1a20">
+          <pdoEntry idx="703f" subIdx="00" bitLen="16" halPin="a2-errorcode"   halType="u32"/>
+          <pdoEntry idx="7041" subIdx="00" bitLen="16" halPin="a2-statusword"  halType="u32"/>
+          <pdoEntry idx="7064" subIdx="00" bitLen="32" halPin="a2-pos-actual"  halType="s32"/>
+          <pdoEntry idx="70fd" subIdx="00" bitLen="32" halPin="a2-digital-in"  halType="u32"/>
+          <pdoEntry idx="706c" subIdx="00" bitLen="32" halPin="a2-vel-actual"  halType="s32"/>
+          <pdoEntry idx="70f4" subIdx="00" bitLen="32" halPin="a2-follow-err"  halType="s32"/>
+          <pdoEntry idx="70b9" subIdx="00" bitLen="16" halPin="a2-tp-status"   halType="u32"/>
+          <pdoEntry idx="70ba" subIdx="00" bitLen="32" halPin="a2-tp-pos1"     halType="s32"/>
+          <pdoEntry idx="70bc" subIdx="00" bitLen="32" halPin="a2-tp-pos2"     halType="s32"/>
+          <pdoEntry idx="7061" subIdx="00" bitLen="8"  halPin="a2-mode-disp"   halType="u32"/>
+        </pdo>
+
+        <!-- Os 4 -->
+        <pdo idx="1a30">
+          <pdoEntry idx="783f" subIdx="00" bitLen="16" halPin="a3-errorcode"   halType="u32"/>
+          <pdoEntry idx="7841" subIdx="00" bitLen="16" halPin="a3-statusword"  halType="u32"/>
+          <pdoEntry idx="7864" subIdx="00" bitLen="32" halPin="a3-pos-actual"  halType="s32"/>
+          <pdoEntry idx="78fd" subIdx="00" bitLen="32" halPin="a3-digital-in"  halType="u32"/>
+          <pdoEntry idx="786c" subIdx="00" bitLen="32" halPin="a3-vel-actual"  halType="s32"/>
+          <pdoEntry idx="78f4" subIdx="00" bitLen="32" halPin="a3-follow-err"  halType="s32"/>
+          <pdoEntry idx="78b9" subIdx="00" bitLen="16" halPin="a3-tp-status"   halType="u32"/>
+          <pdoEntry idx="78ba" subIdx="00" bitLen="32" halPin="a3-tp-pos1"     halType="s32"/>
+          <pdoEntry idx="78bc" subIdx="00" bitLen="32" halPin="a3-tp-pos2"     halType="s32"/>
+          <pdoEntry idx="7861" subIdx="00" bitLen="8"  halPin="a3-mode-disp"   halType="u32"/>
+        </pdo>
+
+      </syncManager>
+
+    </slave>
+
+    <!-- ===================================================================== -->
+    <!-- SLAVE 1: ten sam typ napedu, ale tylko 1 silnik (os 1 = 0x6xxx)        -->
+    <!-- Piny HAL: lcec.0.1.a0-...                                              -->
+    <!-- ===================================================================== -->
+    <slave idx="1" type="generic" vid="00000a79" pid="00006100" configPdos="true">
+
+      <dcConf assignActivate="300" sync0Cycle="*1" sync0Shift="0"/>
+
+      <!-- Tryb CSP tylko dla uzywanej osi -->
+      <sdoConfig idx="6060" subIdx="00"><sdoDataRaw data="08"/></sdoConfig>
+
+      <syncManager idx="2" dir="out">
+        <pdo idx="1600">
+          <pdoEntry idx="6040" subIdx="00" bitLen="16" halPin="a0-controlword"  halType="u32"/>
+          <pdoEntry idx="607a" subIdx="00" bitLen="32" halPin="a0-target-pos"   halType="s32"/>
+          <pdoEntry idx="60ff" subIdx="00" bitLen="32" halPin="a0-target-vel"   halType="s32"/>
+          <pdoEntry idx="60b8" subIdx="00" bitLen="16" halPin="a0-tp-function"  halType="u32"/>
+        </pdo>
+      </syncManager>
+
+      <syncManager idx="3" dir="in">
+        <pdo idx="1a00">
+          <pdoEntry idx="603f" subIdx="00" bitLen="16" halPin="a0-errorcode"   halType="u32"/>
+          <pdoEntry idx="6041" subIdx="00" bitLen="16" halPin="a0-statusword"  halType="u32"/>
+          <pdoEntry idx="6064" subIdx="00" bitLen="32" halPin="a0-pos-actual"  halType="s32"/>
+          <pdoEntry idx="60fd" subIdx="00" bitLen="32" halPin="a0-digital-in"  halType="u32"/>
+          <pdoEntry idx="606c" subIdx="00" bitLen="32" halPin="a0-vel-actual"  halType="s32"/>
+          <pdoEntry idx="60f4" subIdx="00" bitLen="32" halPin="a0-follow-err"  halType="s32"/>
+          <pdoEntry idx="60b9" subIdx="00" bitLen="16" halPin="a0-tp-status"   halType="u32"/>
+          <pdoEntry idx="60ba" subIdx="00" bitLen="32" halPin="a0-tp-pos1"     halType="s32"/>
+          <pdoEntry idx="60bc" subIdx="00" bitLen="32" halPin="a0-tp-pos2"     halType="s32"/>
+          <pdoEntry idx="6061" subIdx="00" bitLen="8"  halPin="a0-mode-disp"   halType="u32"/>
+        </pdo>
+      </syncManager>
+
+    </slave>
+
+  </master>
+</masters>
